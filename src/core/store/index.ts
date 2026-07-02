@@ -6,15 +6,18 @@ import type {
   Project,
   CalendarNote,
   AppSettings,
+  TaskTemplate,
   CreateTaskInput,
   UpdateTaskInput,
   CreateNoteInput,
   UpdateNoteInput,
+  CreateTemplateInput,
   ViewFilter,
   Theme,
   Priority,
+  BoardStatus,
 } from '../types'
-import { formatDateKey, sortTasksByOrder } from '../utils'
+import { formatDateKey, sortTasksByOrder, calculateNextDueDate, computeStreak } from '../utils'
 
 interface Toast {
   id: string
@@ -26,6 +29,7 @@ interface TaskStore {
   tasks: Task[]
   projects: Project[]
   calendarNotes: CalendarNote[]
+  templates: TaskTemplate[]
   settings: AppSettings
   isLoaded: boolean
   searchQuery: string
@@ -39,6 +43,9 @@ interface TaskStore {
   deleteTask: (id: string) => Promise<void>
   toggleTask: (id: string) => Promise<void>
   completeTaskWithChildren: (id: string) => Promise<void>
+  reorderTasks: (orderedIds: string[]) => Promise<void>
+  updateBoardStatus: (id: string, status: BoardStatus) => Promise<void>
+  toggleFocusPin: (id: string) => Promise<void>
 
   createProject: (name: string, color: string, icon: string) => Promise<Project>
   deleteProject: (id: string) => Promise<void>
@@ -46,6 +53,10 @@ interface TaskStore {
   createNote: (input: CreateNoteInput) => Promise<CalendarNote>
   updateNote: (id: string, input: UpdateNoteInput) => Promise<void>
   deleteNote: (id: string) => Promise<void>
+
+  createTemplate: (input: CreateTemplateInput) => Promise<TaskTemplate>
+  deleteTemplate: (id: string) => Promise<void>
+  applyTemplate: (templateId: string, projectId?: string) => Promise<void>
 
   setTheme: (theme: Theme) => Promise<void>
   addToast: (message: string, action?: Toast['action']) => void
@@ -57,6 +68,18 @@ interface TaskStore {
   getTasksForDate: (dateKey: string) => Task[]
   getNotesForDate: (dateKey: string) => CalendarNote[]
   getRootTasks: (tasks: Task[]) => Task[]
+  getAllTags: () => string[]
+  getFocusTasks: () => Task[]
+  getBoardTasks: (status: BoardStatus) => Task[]
+  getStats: () => {
+    total: number
+    completed: number
+    active: number
+    completedToday: number
+    completedThisWeek: number
+    streak: number
+    byPriority: Record<Priority, number>
+  }
 }
 
 const defaultSettings: AppSettings = { id: 'settings', theme: 'system' }
@@ -84,10 +107,25 @@ function collectDescendantIds(tasks: Task[], rootId: string): string[] {
   return ids
 }
 
+function spawnRecurringTask(task: Task, tasks: Task[]): Task {
+  const now = new Date().toISOString()
+  return {
+    ...task,
+    id: nanoid(),
+    status: 'active',
+    completedAt: undefined,
+    dueDate: calculateNextDueDate(task.dueDate, task.recurrence!),
+    order: getNextOrder(tasks),
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
 export const useTaskStore = create<TaskStore>((set, get) => ({
   tasks: [],
   projects: [],
   calendarNotes: [],
+  templates: [],
   settings: defaultSettings,
   isLoaded: false,
   searchQuery: '',
@@ -98,9 +136,14 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     await seedDatabase()
     const data = await loadAllData()
     set({
-      tasks: data.tasks,
+      tasks: data.tasks.map((t) => ({
+        ...t,
+        boardStatus: t.boardStatus ?? 'backlog',
+        focusPinned: t.focusPinned ?? false,
+      })),
       projects: data.projects,
       calendarNotes: data.calendarNotes,
+      templates: data.templates ?? [],
       settings: data.settings ?? defaultSettings,
       isLoaded: true,
     })
@@ -124,6 +167,9 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       projectId: input.projectId,
       tags: input.tags ?? [],
       order: getNextOrder(tasks),
+      boardStatus: input.boardStatus ?? 'backlog',
+      recurrence: input.recurrence,
+      focusPinned: input.focusPinned ?? false,
       createdAt: now,
       updatedAt: now,
     }
@@ -174,11 +220,19 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       await updateTask(id, {
         status: 'completed',
         completedAt: new Date().toISOString(),
+        boardStatus: 'done',
       })
+      if (task.recurrence) {
+        const next = spawnRecurringTask(task, get().tasks)
+        await db.tasks.add(next)
+        set({ tasks: [...get().tasks, next] })
+        get().addToast(`Recurring task rescheduled to ${next.dueDate}`)
+      }
     } else {
       await updateTask(id, {
         status: 'active',
         completedAt: undefined,
+        boardStatus: task.boardStatus === 'done' ? 'backlog' : task.boardStatus,
       })
     }
   },
@@ -191,11 +245,51 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
     const updated = tasks.map((t) =>
       toComplete.includes(t.id)
-        ? { ...t, status: 'completed' as const, completedAt: now, updatedAt: now }
+        ? {
+            ...t,
+            status: 'completed' as const,
+            completedAt: now,
+            updatedAt: now,
+            boardStatus: 'done' as const,
+          }
         : t,
     )
     await db.tasks.bulkPut(updated.filter((t) => toComplete.includes(t.id)))
     set({ tasks: updated })
+  },
+
+  reorderTasks: async (orderedIds) => {
+    const now = new Date().toISOString()
+    const { tasks } = get()
+    const updated = tasks.map((t) => {
+      const idx = orderedIds.indexOf(t.id)
+      if (idx >= 0) return { ...t, order: idx, updatedAt: now }
+      return t
+    })
+    const toSave = updated.filter((t) => orderedIds.includes(t.id))
+    await db.tasks.bulkPut(toSave)
+    set({ tasks: updated })
+  },
+
+  updateBoardStatus: async (id, status) => {
+    const updates: UpdateTaskInput = { boardStatus: status }
+    if (status === 'done') {
+      updates.status = 'completed'
+      updates.completedAt = new Date().toISOString()
+    } else {
+      const task = get().tasks.find((t) => t.id === id)
+      if (task?.status === 'completed') {
+        updates.status = 'active'
+        updates.completedAt = undefined
+      }
+    }
+    await get().updateTask(id, updates)
+  },
+
+  toggleFocusPin: async (id) => {
+    const task = get().tasks.find((t) => t.id === id)
+    if (!task) return
+    await get().updateTask(id, { focusPinned: !task.focusPinned })
   },
 
   createProject: async (name, color, icon) => {
@@ -269,6 +363,36 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     })
   },
 
+  createTemplate: async (input) => {
+    const template: TaskTemplate = {
+      id: nanoid(),
+      name: input.name,
+      description: input.description,
+      items: input.items,
+      createdAt: new Date().toISOString(),
+    }
+    await db.templates.add(template)
+    set({ templates: [...get().templates, template] })
+    return template
+  },
+
+  deleteTemplate: async (id) => {
+    await db.templates.delete(id)
+    set({ templates: get().templates.filter((t) => t.id !== id) })
+  },
+
+  applyTemplate: async (templateId, projectId) => {
+    const template = get().templates.find((t) => t.id === templateId)
+    if (!template) return
+    for (const item of template.items) {
+      await get().createTask({
+        ...item,
+        projectId,
+      })
+    }
+    get().addToast(`Applied template "${template.name}"`)
+  },
+
   setTheme: async (theme) => {
     const settings = { id: 'settings' as const, theme }
     await db.settings.put(settings)
@@ -318,6 +442,14 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       case 'all':
         filtered = filtered.filter((t) => t.status === 'active')
         break
+      case 'focus':
+        filtered = filtered.filter(
+          (t) => t.status === 'active' && (t.focusPinned || t.dueDate === today),
+        )
+        break
+      case 'kanban':
+        filtered = filtered.filter((t) => t.status === 'active' && !t.parentId)
+        break
     }
 
     if (searchQuery.trim()) {
@@ -357,6 +489,71 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
   getRootTasks: (tasks) => {
     return tasks.filter((t) => !t.parentId)
+  },
+
+  getAllTags: () => {
+    const tags = new Set<string>()
+    get().tasks.forEach((t) => t.tags.forEach((tag) => tags.add(tag)))
+    return [...tags].sort()
+  },
+
+  getFocusTasks: () => {
+    const today = formatDateKey(new Date())
+    return sortTasksByOrder(
+      get().tasks.filter(
+        (t) =>
+          t.status === 'active' &&
+          (t.focusPinned || t.dueDate === today || (t.dueDate && t.dueDate < today)),
+      ),
+    ).slice(0, 5)
+  },
+
+  getBoardTasks: (status) => {
+    return sortTasksByOrder(
+      get().tasks.filter(
+        (t) => t.boardStatus === status && t.status === 'active' && !t.parentId,
+      ),
+    )
+  },
+
+  getStats: () => {
+    const { tasks } = get()
+    const today = formatDateKey(new Date())
+    const weekAgo = new Date()
+    weekAgo.setDate(weekAgo.getDate() - 7)
+    const weekAgoKey = formatDateKey(weekAgo)
+
+    const completed = tasks.filter((t) => t.status === 'completed')
+    const completedDates = completed
+      .map((t) => t.completedAt)
+      .filter(Boolean) as string[]
+
+    const byPriority: Record<Priority, number> = {
+      urgent: 0,
+      high: 0,
+      medium: 0,
+      low: 0,
+      none: 0,
+    }
+    tasks
+      .filter((t) => t.status === 'active')
+      .forEach((t) => {
+        byPriority[t.priority]++
+      })
+
+    return {
+      total: tasks.length,
+      completed: completed.length,
+      active: tasks.filter((t) => t.status === 'active').length,
+      completedToday: completed.filter(
+        (t) => t.completedAt && t.completedAt.startsWith(today),
+      ).length,
+      completedThisWeek: completed.filter(
+        (t) => t.completedAt && t.completedAt.slice(0, 10) >= weekAgoKey,
+      ).length,
+      streak: computeStreak(completedDates),
+      byPriority,
+    }
   },
 }))
 

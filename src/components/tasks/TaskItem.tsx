@@ -6,20 +6,23 @@ import {
   Pencil,
   Layers,
   Plus,
+  Pin,
+  Repeat,
 } from 'lucide-react'
 import { useTaskStore } from '../../core/store'
 import { PRIORITY_CONFIG } from '../../core/constants'
 import type { Task } from '../../core/types'
-import { cn, formatDueDate, isOverdue } from '../../core/utils'
+import { cn, formatDueDate, isOverdue, formatRecurrence } from '../../core/utils'
 import { Checkbox, Badge, Button, Modal, PriorityPicker, DueDatePicker } from '../ui'
 import { QuickAdd } from './QuickAdd'
 
 interface TaskItemProps {
   task: Task
   depth?: number
+  showDragHandle?: boolean
 }
 
-export function TaskItem({ task, depth = 0 }: TaskItemProps) {
+export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
   const [expanded, setExpanded] = useState(true)
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(task.title)
@@ -30,6 +33,7 @@ export function TaskItem({ task, depth = 0 }: TaskItemProps) {
   const toggleTask = useTaskStore((s) => s.toggleTask)
   const updateTask = useTaskStore((s) => s.updateTask)
   const deleteTask = useTaskStore((s) => s.deleteTask)
+  const toggleFocusPin = useTaskStore((s) => s.toggleFocusPin)
   const getChildTasks = useTaskStore((s) => s.getChildTasks)
   const getEpicTasks = useTaskStore((s) => s.getEpicTasks)
 
@@ -59,6 +63,7 @@ export function TaskItem({ task, depth = 0 }: TaskItemProps) {
           'group flex items-start gap-3 rounded-lg px-4 py-3 transition-colors',
           'hover:bg-[var(--color-surface-hover)]',
           depth > 0 && 'ml-6 border-l-2 border-[var(--color-border)]',
+          showDragHandle && 'pl-8',
         )}
       >
         {hasChildren ? (
@@ -147,6 +152,18 @@ export function TaskItem({ task, depth = 0 }: TaskItemProps) {
                 #{tag}
               </Badge>
             ))}
+            {task.recurrence && (
+              <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                <Repeat className="h-3 w-3" />
+                {formatRecurrence(task.recurrence)}
+              </span>
+            )}
+            {task.focusPinned && (
+              <Badge variant="primary">
+                <Pin className="mr-0.5 h-2.5 w-2.5" />
+                Focus
+              </Badge>
+            )}
             {task.kind === 'epic' && hasChildren && (
               <Badge variant="default">
                 {children.filter((c) => c.status === 'completed').length}/
@@ -168,6 +185,14 @@ export function TaskItem({ task, depth = 0 }: TaskItemProps) {
             }}
           >
             <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => toggleFocusPin(task.id)}
+            title={task.focusPinned ? 'Unpin from focus' : 'Pin to focus'}
+          >
+            <Pin className={cn('h-3.5 w-3.5', task.focusPinned && 'text-[var(--color-primary)]')} />
           </Button>
           <Button
             variant="ghost"
