@@ -215,11 +215,12 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   deleteProject: async (id) => {
     const { projects, tasks } = get()
     await db.projects.delete(id)
+    const toUpdate = tasks
+      .filter((t) => t.projectId === id)
+      .map((t) => ({ ...t, projectId: undefined }))
+    if (toUpdate.length > 0) await db.tasks.bulkPut(toUpdate)
     const updatedTasks = tasks.map((t) =>
       t.projectId === id ? { ...t, projectId: undefined } : t,
-    )
-    await db.tasks.bulkPut(
-      updatedTasks.filter((t) => t.projectId !== id || t.projectId === undefined),
     )
     set({
       projects: projects.filter((p) => p.id !== id),
