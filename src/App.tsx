@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from './components/layout'
 import { TasksPage } from './pages/TasksPage'
 import { CalendarPage } from './pages/CalendarPage'
+import { FocusPage } from './pages/FocusPage'
+import { KanbanPage } from './pages/KanbanPage'
+import { StatsPage } from './pages/StatsPage'
 import { useInitializeApp } from './core/hooks'
 
 function LoadingScreen() {
@@ -30,6 +33,9 @@ export default function App() {
           <Route path="/upcoming" element={<TasksPage filter="upcoming" />} />
           <Route path="/all" element={<TasksPage filter="all" />} />
           <Route path="/completed" element={<TasksPage filter="completed" />} />
+          <Route path="/focus" element={<FocusPage />} />
+          <Route path="/kanban" element={<KanbanPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/project/:projectId" element={<TasksPage filter="all" />} />
           <Route path="/calendar" element={<CalendarPage />} />
         </Route>
