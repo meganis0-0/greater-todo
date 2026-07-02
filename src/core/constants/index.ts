@@ -67,7 +67,8 @@ export const VIEW_LABELS: Record<string, string> = {
   today: 'Today',
   upcoming: 'Upcoming',
   completed: 'Completed',
-  all: 'All Tasks',
+  focus: 'Focus',
+  kanban: 'Kanban',
 }
 
 export const NOTE_COLORS = [
@@ -77,6 +78,42 @@ export const NOTE_COLORS = [
   '#EC4899',
   '#06B6D4',
   '#EAB308',
+]
+
+export const BOARD_COLUMNS = [
+  { id: 'backlog' as const, label: 'Backlog' },
+  { id: 'in_progress' as const, label: 'In Progress' },
+  { id: 'done' as const, label: 'Done' },
+]
+
+export const DEFAULT_TEMPLATES = [
+  {
+    name: 'Morning Routine',
+    description: 'Start the day right',
+    items: [
+      { title: 'Review calendar', priority: 'medium' as const },
+      { title: 'Check emails', priority: 'low' as const },
+      { title: 'Plan top 3 tasks', priority: 'high' as const },
+    ],
+  },
+  {
+    name: 'Trip Preparation',
+    description: 'Before traveling',
+    items: [
+      { title: 'Book tickets', priority: 'urgent' as const, tags: ['travel'] },
+      { title: 'Pack luggage', priority: 'high' as const, tags: ['travel'] },
+      { title: 'Notify bank', priority: 'medium' as const },
+      { title: 'Print documents', priority: 'low' as const },
+    ],
+  },
+]
+
+export const KEYBOARD_SHORTCUTS = [
+  { keys: 'N', description: 'Focus task input' },
+  { keys: '/', description: 'Focus search' },
+  { keys: 'Esc', description: 'Clear focus / close modal' },
+  { keys: '?', description: 'Show shortcuts' },
+  { keys: '1–6', description: 'Navigate views' },
 ]
 
 export const DEFAULT_PROJECTS = [
