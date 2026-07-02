@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from './components/layout'
 import { TasksPage } from './pages/TasksPage'
+import { CalendarPage } from './pages/CalendarPage'
 import { useInitializeApp } from './core/hooks'
 
 function LoadingScreen() {
@@ -30,14 +31,7 @@ export default function App() {
           <Route path="/all" element={<TasksPage filter="all" />} />
           <Route path="/completed" element={<TasksPage filter="completed" />} />
           <Route path="/project/:projectId" element={<TasksPage filter="all" />} />
-          <Route
-            path="/calendar"
-            element={
-              <div className="flex flex-1 items-center justify-center text-[var(--color-text-muted)]">
-                Calendar — coming in next release
-              </div>
-            }
-          />
+          <Route path="/calendar" element={<CalendarPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
