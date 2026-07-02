@@ -15,6 +15,7 @@ import { useTaskStore } from '../../core/store'
 import { VIEW_LABELS } from '../../core/constants'
 import { cn } from '../../core/utils'
 import { ThemeToggle } from './ThemeToggle'
+import { ProjectsSection } from '../projects'
 
 const NAV_ITEMS = [
   { to: '/inbox', filter: 'inbox', icon: Inbox, label: VIEW_LABELS.inbox },
@@ -33,7 +34,6 @@ interface SidebarProps {
 }
 
 export function Sidebar({ onNavigate }: SidebarProps) {
-  const projects = useTaskStore((s) => s.projects)
   const getFilteredTasks = useTaskStore((s) => s.getFilteredTasks)
 
   return (
@@ -78,36 +78,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           })}
         </div>
 
-        {projects.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-              Projects
-            </p>
-            <div className="space-y-0.5">
-              {projects.map((project) => (
-                <NavLink
-                  key={project.id}
-                  to={`/project/${project.id}`}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                      isActive
-                        ? 'bg-[var(--color-sidebar-active)] text-[var(--color-primary)]'
-                        : 'text-[var(--color-text-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-text)]',
-                    )
-                  }
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: project.color }}
-                  />
-                  {project.name}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        )}
+        <ProjectsSection onNavigate={onNavigate} />
       </nav>
 
       <div className="border-t border-[var(--color-border)] p-4">

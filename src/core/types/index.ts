@@ -114,3 +114,7 @@ export type UpdateNoteInput = Partial<
 
 export type CreateTemplateInput = Pick<TaskTemplate, 'name' | 'items'> &
   Partial<Pick<TaskTemplate, 'description'>>
+
+export type UpdateProjectInput = Partial<
+  Pick<Project, 'name' | 'color' | 'icon' | 'order'>
+>

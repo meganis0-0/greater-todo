@@ -12,6 +12,7 @@ import type {
   CreateNoteInput,
   UpdateNoteInput,
   CreateTemplateInput,
+  UpdateProjectInput,
   ViewFilter,
   Theme,
   Priority,
@@ -48,7 +49,9 @@ interface TaskStore {
   toggleFocusPin: (id: string) => Promise<void>
 
   createProject: (name: string, color: string, icon: string) => Promise<Project>
+  updateProject: (id: string, input: UpdateProjectInput) => Promise<void>
   deleteProject: (id: string) => Promise<void>
+  getProjectTaskCount: (id: string) => number
 
   createNote: (input: CreateNoteInput) => Promise<CalendarNote>
   updateNote: (id: string, input: UpdateNoteInput) => Promise<void>
@@ -303,11 +306,22 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     }
     await db.projects.add(project)
     set({ projects: [...projects, project] })
+    get().addToast(`Project "${name}" created`)
     return project
   },
 
+  updateProject: async (id, input) => {
+    const { projects } = get()
+    const updated = projects.map((p) => (p.id === id ? { ...p, ...input } : p))
+    const project = updated.find((p) => p.id === id)!
+    await db.projects.put(project)
+    set({ projects: updated })
+  },
+
   deleteProject: async (id) => {
-    const { projects, tasks } = get()
+    const { projects, tasks, addToast } = get()
+    const project = projects.find((p) => p.id === id)
+    if (!project) return
     await db.projects.delete(id)
     const toUpdate = tasks
       .filter((t) => t.projectId === id)
@@ -320,6 +334,13 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       projects: projects.filter((p) => p.id !== id),
       tasks: updatedTasks,
     })
+    addToast(`Project "${project.name}" deleted`)
+  },
+
+  getProjectTaskCount: (id) => {
+    return get().tasks.filter(
+      (t) => t.projectId === id && t.status === 'active',
+    ).length
   },
 
   createNote: async (input) => {
