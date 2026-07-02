@@ -8,9 +8,16 @@ Modern task manager built with React 19, TypeScript, and Vite. Designed for futu
 - **Priorities & due dates** — urgent/high/medium/low with date presets
 - **Epics & nesting** — Jira-style epics with linked tasks, nested subtasks
 - **Projects** — organize tasks by Work, Home, Shopping, etc.
-- **Views** — Inbox, Today, Upcoming, All, Completed
+- **Views** — Inbox, Today, Upcoming, All, Completed, Focus, Kanban
 - **Calendar** — month grid with deadline indicators and day notes
-- **Search** — filter tasks across all views
+- **Drag & drop** — reorder tasks, move cards on Kanban board
+- **Natural language** — `Buy milk tomorrow #shopping urgent daily`
+- **Recurring tasks** — daily / weekly / monthly with auto-reschedule
+- **Focus mode** — pinned + today's tasks with Pomodoro timer
+- **Statistics** — streak, completion rate, priority breakdown
+- **Task templates** — Morning Routine, Trip Preparation
+- **Keyboard shortcuts** — `N` new task, `/` search, `?` help, `1–6` views
+- **Mobile layout** — bottom navigation, collapsible sidebar
 - **Themes** — light, dark, system
 - **Offline-first** — IndexedDB persistence via Dexie
 
@@ -23,6 +30,7 @@ Modern task manager built with React 19, TypeScript, and Vite. Designed for futu
 | Storage | Dexie (IndexedDB) |
 | Routing | React Router v7 |
 | Icons | Lucide React |
+| DnD | @dnd-kit |
 | Dates | date-fns |
 | Runtime | Docker (Node 22 Alpine) |
 
@@ -92,7 +100,7 @@ src/
 
 ## Development Roadmap
 
-### Done (Sprint 0–1)
+### Done (Sprint 0–3)
 
 - [x] Docker dev/production setup
 - [x] Design system + Tailwind tokens
@@ -101,21 +109,15 @@ src/
 - [x] Task CRUD with priorities and due dates
 - [x] Epic / nested subtask hierarchy
 - [x] Calendar with deadlines and notes
-
-### Sprint 2 — Organization
-
-- [ ] Drag & drop reorder
-- [ ] Keyboard shortcuts
-- [ ] Tag autocomplete
-- [ ] Mobile responsive layout
-
-### Sprint 3 — Advanced
-
-- [ ] Natural language input
-- [ ] Recurring tasks
-- [ ] Focus mode
-- [ ] Kanban board view
-- [ ] Statistics dashboard
+- [x] Drag & drop reorder
+- [x] Keyboard shortcuts
+- [x] Tag autocomplete
+- [x] Mobile responsive layout
+- [x] Natural language input
+- [x] Recurring tasks
+- [x] Focus mode + Pomodoro
+- [x] Kanban board view
+- [x] Statistics dashboard + templates
 
 ### Sprint 4 — Polish
 
