@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useParams, useOutletContext } from 'react-router-dom'
 import { Header } from '../components/layout'
 import { TaskListWithAdd } from '../components/tasks'
 import { VIEW_LABELS } from '../core/constants'
@@ -9,8 +9,14 @@ interface TasksPageProps {
   filter: ViewFilter
 }
 
+interface OutletContext {
+  quickAddRef: React.RefObject<HTMLInputElement | null>
+  searchRef: React.RefObject<HTMLInputElement | null>
+}
+
 export function TasksPage({ filter }: TasksPageProps) {
   const { projectId } = useParams()
+  const { searchRef } = useOutletContext<OutletContext>()
   const projects = useTaskStore((s) => s.projects)
   const getFilteredTasks = useTaskStore((s) => s.getFilteredTasks)
 
@@ -29,7 +35,7 @@ export function TasksPage({ filter }: TasksPageProps) {
 
   return (
     <>
-      <Header title={title} subtitle={subtitle} />
+      <Header ref={searchRef} title={title} subtitle={subtitle} />
       <div className="flex-1 overflow-y-auto">
         <TaskListWithAdd
           filter={filter}

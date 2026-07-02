@@ -95,3 +95,11 @@ export function sortTasksByOrder<T extends { order: number; createdAt: string }>
 export function parseISODateSafe(value: string): Date {
   return parseISO(value)
 }
+
+export {
+  parseNaturalLanguage,
+  calculateNextDueDate,
+  formatRecurrence,
+} from './nlp'
+export type { ParsedTaskInput } from './nlp'
+export { computeStreak } from './stats'

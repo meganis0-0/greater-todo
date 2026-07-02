@@ -4,7 +4,23 @@ export type TaskKind = 'task' | 'epic'
 
 export type TaskStatus = 'active' | 'completed'
 
-export type ViewFilter = 'inbox' | 'today' | 'upcoming' | 'completed' | 'all'
+export type BoardStatus = 'backlog' | 'in_progress' | 'done'
+
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly'
+
+export interface RecurrenceRule {
+  frequency: RecurrenceFrequency
+  interval: number
+}
+
+export type ViewFilter =
+  | 'inbox'
+  | 'today'
+  | 'upcoming'
+  | 'completed'
+  | 'all'
+  | 'focus'
+  | 'kanban'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -21,6 +37,9 @@ export interface Task {
   projectId?: string
   tags: string[]
   order: number
+  boardStatus: BoardStatus
+  recurrence?: RecurrenceRule
+  focusPinned: boolean
   createdAt: string
   updatedAt: string
   completedAt?: string
@@ -43,6 +62,22 @@ export interface CalendarNote {
   updatedAt: string
 }
 
+export interface TaskTemplateItem {
+  title: string
+  priority?: Priority
+  tags?: string[]
+  kind?: TaskKind
+  boardStatus?: BoardStatus
+}
+
+export interface TaskTemplate {
+  id: string
+  name: string
+  description?: string
+  items: TaskTemplateItem[]
+  createdAt: string
+}
+
 export interface AppSettings {
   id: 'settings'
   theme: Theme
@@ -60,6 +95,9 @@ export type CreateTaskInput = Pick<Task, 'title'> &
       | 'dueDate'
       | 'projectId'
       | 'tags'
+      | 'boardStatus'
+      | 'recurrence'
+      | 'focusPinned'
     >
   >
 
@@ -73,3 +111,6 @@ export type CreateNoteInput = Pick<CalendarNote, 'date' | 'content'> &
 export type UpdateNoteInput = Partial<
   Pick<CalendarNote, 'content' | 'color' | 'date'>
 >
+
+export type CreateTemplateInput = Pick<TaskTemplate, 'name' | 'items'> &
+  Partial<Pick<TaskTemplate, 'description'>>

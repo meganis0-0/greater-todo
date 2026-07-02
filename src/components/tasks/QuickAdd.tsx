@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { useTaskStore } from '../../core/store'
-import { parseTagsFromTitle } from '../../core/utils'
-import { Input } from '../ui'
+import { parseNaturalLanguage } from '../../core/utils'
+import { TagInput } from './TagInput'
 
 interface QuickAddProps {
   parentId?: string
@@ -10,43 +10,60 @@ interface QuickAddProps {
   placeholder?: string
   defaultKind?: 'task' | 'epic'
   projectId?: string
+  inputRef?: React.RefObject<HTMLInputElement | null>
 }
 
 export function QuickAdd({
   parentId,
   epicId,
-  placeholder = 'Add a task...',
+  placeholder = 'Add a task... (try: Buy milk tomorrow #shopping)',
   defaultKind = 'task',
   projectId,
+  inputRef,
 }: QuickAddProps) {
   const [title, setTitle] = useState('')
+  const localRef = useRef<HTMLInputElement>(null)
+  const ref = inputRef ?? localRef
   const createTask = useTaskStore((s) => s.createTask)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async () => {
     if (!title.trim()) return
 
-    const { cleanTitle, tags } = parseTagsFromTitle(title)
+    const parsed = parseNaturalLanguage(title)
     await createTask({
-      title: cleanTitle || title.trim(),
+      title: parsed.title || title.trim(),
       kind: defaultKind,
       parentId,
       epicId,
       projectId,
-      tags,
+      tags: parsed.tags,
+      priority: parsed.priority,
+      dueDate: parsed.dueDate,
+      recurrence: parsed.recurrence,
     })
     setTitle('')
   }
 
   return (
-    <form onSubmit={handleSubmit} className="group flex items-center gap-3 px-4 py-3">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        handleSubmit()
+      }}
+      className="group flex items-center gap-3 px-4 py-3"
+    >
       <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)] group-focus-within:text-[var(--color-primary)]" />
-      <Input
+      <TagInput
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={setTitle}
+        onSubmit={handleSubmit}
         placeholder={placeholder}
-        className="border-none bg-transparent px-0 shadow-none focus:ring-0"
+        inputRef={ref}
       />
     </form>
   )
+}
+
+export function getQuickAddRef() {
+  return { current: null as HTMLInputElement | null }
 }

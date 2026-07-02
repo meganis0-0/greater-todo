@@ -7,6 +7,9 @@ import {
   Sun,
   Clock,
   Layers,
+  Target,
+  Columns3,
+  BarChart3,
 } from 'lucide-react'
 import { useTaskStore } from '../../core/store'
 import { VIEW_LABELS } from '../../core/constants'
@@ -14,15 +17,22 @@ import { cn } from '../../core/utils'
 import { ThemeToggle } from './ThemeToggle'
 
 const NAV_ITEMS = [
-  { to: '/inbox', filter: 'inbox', icon: Inbox },
-  { to: '/today', filter: 'today', icon: Sun },
-  { to: '/upcoming', filter: 'upcoming', icon: Clock },
-  { to: '/all', filter: 'all', icon: ListTodo },
-  { to: '/completed', filter: 'completed', icon: CheckCircle2 },
-  { to: '/calendar', filter: null, icon: CalendarDays },
+  { to: '/inbox', filter: 'inbox', icon: Inbox, label: VIEW_LABELS.inbox },
+  { to: '/today', filter: 'today', icon: Sun, label: VIEW_LABELS.today },
+  { to: '/upcoming', filter: 'upcoming', icon: Clock, label: VIEW_LABELS.upcoming },
+  { to: '/focus', filter: 'focus', icon: Target, label: VIEW_LABELS.focus },
+  { to: '/kanban', filter: null, icon: Columns3, label: 'Kanban' },
+  { to: '/all', filter: 'all', icon: ListTodo, label: VIEW_LABELS.all },
+  { to: '/completed', filter: 'completed', icon: CheckCircle2, label: VIEW_LABELS.completed },
+  { to: '/stats', filter: null, icon: BarChart3, label: 'Statistics' },
+  { to: '/calendar', filter: null, icon: CalendarDays, label: 'Calendar' },
 ] as const
 
-export function Sidebar() {
+interface SidebarProps {
+  onNavigate?: () => void
+}
+
+export function Sidebar({ onNavigate }: SidebarProps) {
   const projects = useTaskStore((s) => s.projects)
   const getFilteredTasks = useTaskStore((s) => s.getFilteredTasks)
 
@@ -37,7 +47,7 @@ export function Sidebar() {
 
       <nav className="flex-1 overflow-y-auto px-3">
         <div className="space-y-0.5">
-          {NAV_ITEMS.map(({ to, filter, icon: Icon }) => {
+          {NAV_ITEMS.map(({ to, filter, icon: Icon, label }) => {
             const count =
               filter && filter !== 'completed'
                 ? getFilteredTasks(filter).length
@@ -46,6 +56,7 @@ export function Sidebar() {
               <NavLink
                 key={to}
                 to={to}
+                onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -56,9 +67,7 @@ export function Sidebar() {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">
-                  {filter ? VIEW_LABELS[filter] : 'Calendar'}
-                </span>
+                <span className="flex-1">{label}</span>
                 {count !== null && count > 0 && (
                   <span className="rounded-full bg-[var(--color-primary-muted)] px-2 py-0.5 text-xs text-[var(--color-primary)]">
                     {count}
@@ -79,6 +88,7 @@ export function Sidebar() {
                 <NavLink
                   key={project.id}
                   to={`/project/${project.id}`}
+                  onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',

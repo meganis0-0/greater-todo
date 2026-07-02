@@ -44,3 +44,8 @@ export function useInitializeApp() {
 
   return isLoaded
 }
+
+export {
+  useKeyboardShortcuts,
+  useShortcutsModal,
+} from './keyboard'

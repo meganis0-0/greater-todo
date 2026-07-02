@@ -1,3 +1,5 @@
 export { TaskList, TaskListWithAdd } from './TaskList'
 export { TaskItem } from './TaskItem'
 export { QuickAdd } from './QuickAdd'
+export { SortableTaskList } from './SortableTaskList'
+export { TagInput } from './TagInput'
