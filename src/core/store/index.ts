@@ -184,7 +184,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   },
 
   completeTaskWithChildren: async (id) => {
-    const { tasks, updateTask } = get()
+    const { tasks } = get()
     const descendantIds = collectDescendantIds(tasks, id)
     const now = new Date().toISOString()
     const toComplete = [id, ...descendantIds]
