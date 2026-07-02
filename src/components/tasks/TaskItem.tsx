@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ChevronDown,
   ChevronRight,
@@ -8,6 +9,8 @@ import {
   Plus,
   Pin,
   Repeat,
+  FileText,
+  ExternalLink,
 } from 'lucide-react'
 import { useTaskStore } from '../../core/store'
 import { PRIORITY_CONFIG } from '../../core/constants'
@@ -29,6 +32,7 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
   const [showDetails, setShowDetails] = useState(false)
   const [editPriority, setEditPriority] = useState(task.priority)
   const [editDueDate, setEditDueDate] = useState(task.dueDate)
+  const [editDescription, setEditDescription] = useState(task.description ?? '')
 
   const toggleTask = useTaskStore((s) => s.toggleTask)
   const updateTask = useTaskStore((s) => s.updateTask)
@@ -51,6 +55,7 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
       title: editTitle.trim(),
       priority: editPriority,
       dueDate: editDueDate,
+      description: editDescription.trim() || undefined,
     })
     setEditing(false)
     setShowDetails(false)
@@ -105,21 +110,31 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
                 className="flex-1 bg-transparent text-sm outline-none"
               />
             ) : (
-              <span
+              <Link
+                to={`/task/${task.id}`}
                 className={cn(
-                  'text-sm',
+                  'text-sm hover:text-[var(--color-primary)]',
                   isCompleted && 'text-[var(--color-text-muted)] line-through',
                   task.kind === 'epic' && 'font-semibold',
                 )}
-                onDoubleClick={() => {
+                onDoubleClick={(e) => {
+                  e.preventDefault()
                   setEditTitle(task.title)
                   setEditing(true)
                 }}
               >
                 {task.title}
-              </span>
+              </Link>
             )}
           </div>
+
+          {task.description && (
+            <p className="mt-1 line-clamp-2 text-xs text-[var(--color-text-muted)]">
+              <FileText className="mr-1 inline h-3 w-3" />
+              {task.description.replace(/[#*`[\]]/g, '').slice(0, 120)}
+              {task.description.length > 120 ? '…' : ''}
+            </p>
+          )}
 
           <div className="mt-1 flex flex-wrap items-center gap-2">
             {task.priority !== 'none' && (
@@ -174,6 +189,13 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
         </div>
 
         <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <Link
+            to={`/task/${task.id}`}
+            title="Open details"
+            className="inline-flex rounded-lg p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
           <Button
             variant="ghost"
             size="icon"
@@ -181,6 +203,7 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
               setEditTitle(task.title)
               setEditPriority(task.priority)
               setEditDueDate(task.dueDate)
+              setEditDescription(task.description ?? '')
               setShowDetails(true)
             }}
           >
@@ -232,7 +255,8 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
       <Modal
         open={showDetails}
         onClose={() => setShowDetails(false)}
-        title="Edit task"
+        title="Quick edit"
+        className="max-w-lg"
       >
         <div className="space-y-4">
           <div>
@@ -242,6 +266,27 @@ export function TaskItem({ task, depth = 0, showDragHandle }: TaskItemProps) {
             <input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                Description
+              </label>
+              <Link
+                to={`/task/${task.id}`}
+                className="text-xs text-[var(--color-primary)] hover:underline"
+                onClick={() => setShowDetails(false)}
+              >
+                Full editor →
+              </Link>
+            </div>
+            <textarea
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              rows={4}
+              placeholder="Short description (Markdown supported in full editor)"
               className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
             />
           </div>

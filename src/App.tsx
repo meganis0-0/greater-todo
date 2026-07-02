@@ -5,6 +5,7 @@ import { CalendarPage } from './pages/CalendarPage'
 import { FocusPage } from './pages/FocusPage'
 import { KanbanPage } from './pages/KanbanPage'
 import { StatsPage } from './pages/StatsPage'
+import { TaskDetailPage } from './pages/TaskDetailPage'
 import { useInitializeApp } from './core/hooks'
 
 function LoadingScreen() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/kanban" element={<KanbanPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/project/:projectId" element={<TasksPage filter="all" />} />
+          <Route path="/task/:taskId" element={<TaskDetailPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
         </Route>
       </Routes>
