@@ -7,7 +7,8 @@ Modern task manager built with React 19, TypeScript, and Vite. Designed for futu
 - **Task management** — quick-add, inline edit, complete, delete with undo
 - **Priorities & due dates** — urgent/high/medium/low with date presets
 - **Epics & nesting** — Jira-style epics with linked tasks, nested subtasks
-- **Projects** — organize tasks by Work, Home, Shopping, etc.
+- **Projects** — full CRUD: create, edit, delete with color and icon
+- **Task descriptions** — Jira-style detail page with Markdown editor (Write/Preview)
 - **Views** — Inbox, Today, Upcoming, All, Completed, Focus, Kanban
 - **Calendar** — month grid with deadline indicators and day notes
 - **Drag & drop** — reorder tasks, move cards on Kanban board
@@ -31,6 +32,7 @@ Modern task manager built with React 19, TypeScript, and Vite. Designed for futu
 | Routing | React Router v7 |
 | Icons | Lucide React |
 | DnD | @dnd-kit |
+| Markdown | react-markdown + remark-gfm |
 | Dates | date-fns |
 | Runtime | Docker (Node 22 Alpine) |
 
